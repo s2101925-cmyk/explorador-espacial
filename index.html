@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>¡Mi Aventura de Aprendizaje Galáctica!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Canvas Confetti para la celebración -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Quicksand', sans-serif;
+            scroll-behavior: smooth;
+        }
+
+        /* Estilo Galáctico */
+        .bg-space {
+            background: radial-gradient(circle at bottom, #1e1b4b 0%, #0f172a 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.5;
+            animation: twinkle var(--duration) infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        .game-card {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border-bottom-width: 6px;
+        }
+
+        .next-up {
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.6);
+            animation: pulse-glow 2s infinite;
+        }
+
+        @keyframes pulse-glow {
+            0% { transform: scale(1); box-shadow: 0 0 10px rgba(99, 102, 241, 0.3); }
+            50% { transform: scale(1.02); box-shadow: 0 0 25px rgba(99, 102, 241, 0.7); }
+            100% { transform: scale(1); box-shadow: 0 0 10px rgba(99, 102, 241, 0.3); }
+        }
+
+        /* Insignias Galácticas */
+        .badge-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(8px);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .badge-unlocked {
+            border-color: #fbbf24;
+            box-shadow: 0 0 15px rgba(251, 191, 36, 0.4);
+            animation: badge-float 3s ease-in-out infinite;
+        }
+
+        @keyframes badge-float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .badge-locked {
+            filter: grayscale(1) opacity(0.4);
+        }
+
+        .glow-blue { box-shadow: 0 0 20px rgba(56, 189, 248, 0.5); }
+        .glow-gold { box-shadow: 0 0 20px rgba(251, 191, 36, 0.5); }
+
+        .modal-enter {
+            animation: modalScale 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes modalScale {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .dark { background-color: #020617; color: #f8fafc; }
+        
+        .locked {
+            filter: grayscale(0.8) opacity(0.5);
+            cursor: not-allowed !important;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="bg-indigo-50 text-slate-800 transition-colors duration-500">
+
+    <!-- Navbar Estilo Juego -->
+    <nav class="sticky top-0 z-50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b-4 border-indigo-100 dark:border-slate-800 px-4 py-3">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-gradient-to-tr from-indigo-600 to-purple-600 rounded-full flex items-center justify-center border-4 border-white shadow-lg">
+                    <i data-lucide="rocket" class="text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-indigo-600 dark:text-indigo-400 leading-none">Explorador Espacial</h1>
+                    <div class="flex items-center gap-2 mt-1">
+                        <span class="text-xs font-bold px-2 py-0.5 bg-indigo-100 dark:bg-slate-800 text-indigo-600 rounded-full">PROGRESO: <span id="percent-text">0%</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hidden md:flex flex-col items-center flex-1 max-w-xs mx-8">
+                <div class="flex justify-between w-full mb-1 px-1">
+                    <span class="text-xs font-bold text-indigo-500 uppercase">Energía Galáctica</span>
+                    <span id="misiones-count" class="text-xs font-bold text-indigo-600">0 / 6</span>
+                </div>
+                <div class="w-full h-4 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden border-2 border-white dark:border-slate-700 shadow-inner">
+                    <div id="xp-bar" class="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 transition-all duration-1000" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <div class="bg-amber-100 dark:bg-amber-900/30 px-3 py-1.5 rounded-2xl border-2 border-amber-200 flex items-center gap-2 shadow-sm">
+                    <span class="text-amber-500 text-lg">⭐</span>
+                    <span id="puntos-val" class="font-bold text-amber-600 dark:text-amber-400 text-lg">0</span>
+                </div>
+                <button id="theme-btn" class="p-2 bg-slate-100 dark:bg-slate-800 rounded-xl border-2 border-slate-200 dark:border-slate-700">
+                    <i data-lucide="moon" class="text-slate-600 dark:text-yellow-400" id="theme-icon"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-6xl mx-auto p-6 md:p-10">
+        
+        <section class="text-center mb-12">
+            <h2 class="text-4xl md:text-5xl font-extrabold text-indigo-700 dark:text-white mb-4 drop-shadow-sm">
+                ¡Tu aventura gamificada! 🚀
+            </h2>
+            <p id="motivational-msg" class="text-lg text-indigo-500 dark:text-slate-400 font-medium italic">
+                "¡Completa niveles para desbloquear nuevas misiones!"
+            </p>
+        </section>
+
+        <!-- Grid de Niveles -->
+        <div id="levels-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 mb-20">
+            <!-- Los 6 niveles se generarán aquí -->
+        </div>
+
+        <!-- SECCIÓN DE INSIGNIAS GALÁCTICAS -->
+        <section class="bg-space rounded-[3rem] p-10 shadow-2xl border-4 border-indigo-900/50">
+            <div id="stars-container"></div>
+            
+            <div class="relative z-10">
+                <div class="text-center mb-10">
+                    <h3 class="text-3xl font-black text-white mb-2 tracking-widest uppercase">Registro de Insignias Galácticas</h3>
+                    <p class="text-indigo-200 font-bold" id="badge-counter-text">Has obtenido 0 de 6 insignias galácticas</p>
+                </div>
+
+                <div id="badges-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+                    <!-- Insignias generadas por JS -->
+                </div>
+
+                <div id="master-card" class="hidden mt-12 p-6 bg-gradient-to-r from-yellow-400 via-amber-500 to-yellow-600 rounded-3xl text-center shadow-[0_0_30px_rgba(251,191,36,0.5)] border-4 border-white animate-pulse">
+                    <h4 class="text-2xl font-black text-white uppercase italic">✨ MAESTRO GALÁCTICO DE LA PAZ ✨</h4>
+                    <p class="text-white font-bold">¡Has completado el registro estelar!</p>
+                </div>
+            </div>
+        </section>
+
+        <div class="mt-12 text-center">
+            <button onclick="resetProgress()" class="text-slate-400 hover:text-red-500 text-sm font-bold transition-colors underline">
+                Reiniciar todo mi progreso
+            </button>
+        </div>
+    </main>
+
+    <!-- Modal de Victoria e Insignia -->
+    <div id="victory-modal" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-6 bg-indigo-950/80 backdrop-blur-md">
+        <div class="bg-white dark:bg-slate-900 rounded-[3rem] p-10 max-w-md w-full text-center shadow-2xl border-8 border-indigo-500 modal-enter">
+            <div id="insignia-display" class="w-32 h-32 mx-auto mb-6 rounded-full flex items-center justify-center text-5xl border-4 border-dashed border-indigo-300">
+                <!-- Icono de la insignia ganada -->
+            </div>
+            <p class="text-indigo-600 font-black text-xs uppercase tracking-widest mb-1">Nueva insignia desbloqueada</p>
+            <h2 id="insignia-name" class="text-3xl font-black text-slate-800 dark:text-white mb-2">¡EXCELENTE!</h2>
+            <p id="insignia-desc" class="text-slate-500 dark:text-slate-400 text-lg font-medium mb-6"></p>
+            <button onclick="closeVictory()" class="w-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-xl font-black py-4 rounded-2xl shadow-lg border-b-4 border-indigo-800 active:translate-y-1 active:border-b-0 transition-all">
+                ¡CONTINUAR MISIÓN!
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 1. DATOS DE NIVELES E INSIGNIAS
+        const NIVELES = [
+            { id: 1, nombre: "NIVEL 1 – Actividad interactiva", desc: "¡Comienza tu aventura aquí!", link: "https://app.nearpod.com/?pin=XF59E", icono: "puzzle", color: "indigo", badge: { name: "Escudo de Empatía", icon: "shield-check", color: "from-blue-400 to-indigo-600", desc: "Proteges el aula con comprensión." } },
+            { id: 2, nombre: "NIVEL 2 – Desafío Genially", desc: "Explora y aprende con este interactivo.", link: "https://view.genially.com/68fd46bcb6519553db5bca09", icono: "zap", color: "rose", badge: { name: "Cristal de Diálogo", icon: "message-square", color: "from-cyan-400 to-blue-500", desc: "La palabra es tu herramienta más brillante." } },
+            { id: 3, nombre: "NIVEL 3 – Educaplay: Conflictos", desc: "Aprende sobre la resolución de conflictos.", link: "https://www.educaplay.com/learning-resources/26460833-resolucion_de_conflictos_en_el_aula_6to.html", icono: "brain", color: "amber", badge: { name: "Corazón de Oro", icon: "heart", color: "from-yellow-300 to-yellow-600", desc: "Actúas con bondad en cada situación." } },
+            { id: 4, nombre: "NIVEL 4 – Kahoot: Empatía", desc: "¡Demuestra cuánto sabes sobre empatía!", link: "https://create.kahoot.it/share/empatia/ddb2b3b2-7bb4-44bb-a1b8-171e14369ed4", icono: "heart", color: "emerald", badge: { name: "Rayo de Justicia", icon: "zap", color: "from-blue-500 to-purple-600", desc: "Energía pura para hacer lo correcto." } },
+            { id: 5, nombre: "NIVEL 5 – Kahoot: Resolución", desc: "Misión crítica: Resolución de problemas.", link: "https://create.kahoot.it/share/resolucion-de-conflictos/c59d1ce2-3179-4165-a737-18eb3d2bba51", icono: "target", color: "sky", badge: { name: "Esfera de Cooperación", icon: "users", color: "from-indigo-400 to-emerald-500", desc: "Unidos en círculo somos más fuertes." } },
+            { id: 6, nombre: "NIVEL 6 – Educaplay: Paz", desc: "Misión Final: Paz en el aula.", link: "https://www.educaplay.com/learning-resources/26461119-paz_en_el_aula.html", icono: "crown", color: "purple", badge: { name: "Sol de la Armonía", icon: "sun", color: "from-orange-400 to-yellow-500", desc: "Brillas trayendo paz a todo el universo." } }
+        ];
+
+        const FRASES = ["¡Buen trabajo!", "¡Insignia obtenida!", "¡Sigue así!", "¡Nueva misión desbloqueada!"];
+
+        let state = JSON.parse(localStorage.getItem('game_platform_data')) || {
+            completados: [],
+            puntos: 0,
+            isDark: false
+        };
+
+        function save() {
+            localStorage.setItem('game_platform_data', JSON.stringify(state));
+        }
+
+        function createStars() {
+            const container = document.getElementById('stars-container');
+            for(let i = 0; i < 50; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                const size = Math.random() * 3 + 'px';
+                star.style.width = size;
+                star.style.height = size;
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.setProperty('--duration', (Math.random() * 3 + 2) + 's');
+                container.appendChild(star);
+            }
+        }
+
+        function openLevel(id) {
+            const nivel = NIVELES.find(n => n.id === id);
+            const index = NIVELES.indexOf(nivel);
+            const unlocked = id === 1 || state.completados.includes(NIVELES[index-1].id);
+
+            if (unlocked) {
+                window.open(nivel.link, '_blank');
+                completeLevel(id);
+            }
+        }
+
+        function completeLevel(id) {
+            if (!state.completados.includes(id)) {
+                state.completados.push(id);
+                state.puntos += 20;
+                
+                confetti({
+                    particleCount: 150,
+                    spread: 80,
+                    origin: { y: 0.6 },
+                    colors: ['#38bdf8', '#fbbf24', '#818cf8']
+                });
+
+                showBadgeModal(id);
+                save();
+                render();
+            }
+        }
+
+        function render() {
+            const container = document.getElementById('levels-container');
+            container.innerHTML = '';
+
+            NIVELES.forEach((nv, i) => {
+                const isCompleted = state.completados.includes(nv.id);
+                const isUnlocked = i === 0 || state.completados.includes(NIVELES[i-1].id);
+                const isNext = isUnlocked && !isCompleted;
+
+                const card = document.createElement('div');
+                card.className = `game-card bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] shadow-xl border-b-8 border-${nv.color}-200 flex flex-col items-center text-center relative 
+                    ${!isUnlocked ? 'locked' : ''} 
+                    ${isNext ? 'next-up' : ''}`;
+                
+                card.onclick = () => isUnlocked ? openLevel(nv.id) : null;
+
+                card.innerHTML = `
+                    <div class="absolute -top-5 bg-${nv.color}-500 text-white font-black px-6 py-1 rounded-2xl shadow-lg border-2 border-white">
+                        ${isCompleted ? '✅ Misión Lista' : `MISIÓN ${nv.id}`}
+                    </div>
+                    
+                    <div class="w-20 h-20 bg-${nv.color}-100 dark:bg-${nv.color}-900/30 rounded-3xl flex items-center justify-center mb-4 mt-2">
+                        <i data-lucide="${!isUnlocked ? 'lock' : nv.icono}" class="text-${nv.color}-600" size="40"></i>
+                    </div>
+
+                    <h3 class="text-2xl font-black mb-2 leading-tight">${nv.nombre}</h3>
+                    <p class="text-slate-500 dark:text-slate-400 font-medium mb-6 text-sm">${nv.desc}</p>
+
+                    <div class="mt-auto w-full">
+                        <button class="w-full py-4 ${isCompleted ? 'bg-green-500' : `bg-${nv.color}-500`} text-white font-black rounded-2xl shadow-lg flex items-center justify-center gap-2 border-b-4 border-black/20">
+                            ${isCompleted ? '¡COMPLETADO! ⭐' : (isUnlocked ? 'INICIAR MISIÓN 🚀' : 'BLOQUEADO 🔒')}
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            renderBadges();
+            updateUI();
+            lucide.createIcons();
+        }
+
+        function renderBadges() {
+            const grid = document.getElementById('badges-grid');
+            grid.innerHTML = '';
+
+            NIVELES.forEach(nv => {
+                const unlocked = state.completados.includes(nv.id);
+                const badge = document.createElement('div');
+                badge.className = `badge-card flex flex-col items-center p-4 rounded-2xl text-center group ${unlocked ? 'badge-unlocked' : 'badge-locked'}`;
+                
+                badge.innerHTML = `
+                    <div class="w-16 h-16 rounded-full bg-gradient-to-br ${nv.badge.color} flex items-center justify-center mb-3 shadow-lg group-hover:scale-110 transition-transform">
+                        <i data-lucide="${unlocked ? nv.badge.icon : 'lock'}" class="text-white"></i>
+                    </div>
+                    <span class="text-[10px] font-black text-white uppercase tracking-tighter">${unlocked ? nv.badge.name : 'Bloqueado'}</span>
+                `;
+                grid.appendChild(badge);
+            });
+
+            const count = state.completados.length;
+            document.getElementById('badge-counter-text').innerText = `Has obtenido ${count} de 6 insignias galácticas`;
+            
+            if(count === 6) document.getElementById('master-card').classList.remove('hidden');
+        }
+
+        function showBadgeModal(id) {
+            const nivel = NIVELES.find(n => n.id === id);
+            const modal = document.getElementById('victory-modal');
+            const display = document.getElementById('insignia-display');
+            
+            display.innerHTML = `<i data-lucide="${nivel.badge.icon}" class="text-white" size="48"></i>`;
+            display.className = `w-32 h-32 mx-auto mb-6 rounded-full flex items-center justify-center bg-gradient-to-br ${nivel.badge.color} shadow-[0_0_40px_rgba(255,255,255,0.3)] animate-bounce`;
+            
+            document.getElementById('insignia-name').innerText = nivel.badge.name;
+            document.getElementById('insignia-desc').innerText = nivel.badge.desc;
+            
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function updateUI() {
+            const total = NIVELES.length;
+            const completadosCount = state.completados.length;
+            const porc = (completadosCount / total) * 100;
+
+            document.getElementById('xp-bar').style.width = porc + '%';
+            document.getElementById('percent-text').innerText = Math.round(porc) + '%';
+            document.getElementById('puntos-val').innerText = state.puntos;
+            document.getElementById('misiones-count').innerText = `${completadosCount} / ${total}`;
+            
+            document.body.classList.toggle('dark', state.isDark);
+            document.getElementById('theme-icon').setAttribute('data-lucide', state.isDark ? 'sun' : 'moon');
+        }
+
+        function closeVictory() {
+            document.getElementById('victory-modal').classList.add('hidden');
+        }
+
+        function resetProgress() {
+            if(confirm("¿Quieres borrar todo tu progreso galáctico?")) {
+                state.completados = [];
+                state.puntos = 0;
+                save();
+                render();
+            }
+        }
+
+        document.getElementById('theme-btn').onclick = () => {
+            state.isDark = !state.isDark;
+            save();
+            updateUI();
+            lucide.createIcons();
+        };
+
+        window.onload = () => {
+            createStars();
+            render();
+        };
+    </script>
+</body>
+</html>
